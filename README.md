@@ -1,10 +1,26 @@
-# ViewportDelta · Phase 4
+# <img src="assets/icon.png" width="42" alt=""> ViewportDelta
 
-Compare two web pages at matching viewport sizes. See pixel changes separately from new, existing and resolved LayoutProof findings. No server or account is needed to open a finished HTML report.
+**[Try the interactive demo](https://teamninja999.github.io/ViewportDelta/) · [Windows installer](https://github.com/TeamNinja999/ViewportDelta/releases/download/v0.4.0/ViewportDelta-0.4.0-Windows-x64.msi) · [Portable ZIP](https://github.com/TeamNinja999/ViewportDelta/releases/download/v0.4.0/ViewportDelta-0.4.0-Portable-x64.zip)**
+
+Compare two versions of a web page across screen sizes, browsers and themes. Drag a slider to inspect changed pixels and see which layout problems appeared, persisted or disappeared. ViewportDelta runs locally and saves a self-contained HTML report.
+
+[![Before and after screenshots showing a gate notice covering a button](assets/preview.jpg)](https://teamninja999.github.io/ViewportDelta/)
+
+### Try it in 30 seconds
+
+Open the [sample report](https://teamninja999.github.io/ViewportDelta/) and drag the slider at **480px**. A gate notice covers the boarding pass button. Select **481px** to see the problem disappear. At **768px**, switch between light and dark to find the theme-specific regression.
+
+<details><summary>See the interactive report</summary>
+
+![Screenshot of the comparison report with browser controls and layout findings](assets/report.png)
+
+</details>
 
 ## Windows desktop
 
-Use the **Windows x64 MSI** to install for your account, or extract the entire **portable ZIP** and open `ViewportDelta.exe`. Both include Node.js. Use a Windows PC with .NET Framework 4.8 and Chrome or Edge. For other engines, select **Get Firefox + WebKit** to download the matching Playwright builds. These local preview builds are unsigned.
+Use the **Windows x64 MSI** to install for your account, or extract the entire **portable ZIP** and open `ViewportDelta.exe`. Both include Node.js. Use a Windows PC with .NET Framework 4.8 and Chrome or Edge. For other engines, select **Get Firefox + WebKit** to download the matching Playwright builds. The builds are unsigned. [Release notes and SHA-256 checksums](https://github.com/TeamNinja999/ViewportDelta/releases/latest) are available on GitHub.
+
+![ViewportDelta on Windows comparing two versions of the Node.js documentation](assets/desktop.png)
 
 1. Click **Load example** or enter two trusted web addresses or local HTML files.
 2. Choose browsers, color schemes and widths. Start with Chromium and one or two widths for a quick run.
@@ -85,11 +101,11 @@ node src/cli.js compare http://localhost:3000 http://localhost:3001 --widths 390
 - **Visual changes** use PNGs at device scale 1 and Pixelmatch with anti-alias filtering. Lower `--threshold` from 0.1 to increase sensitivity. The percentage covers the visible viewport, not the entire scrollable page.
 - **Layout changes** match the same width, rule, CSS selector and related selector. Selectors can drift after DOM edits. A change to an existing finding's severity or size does not create a new finding. Review warnings before treating them as defects.
 - **Privacy**: the two pages load with separate fresh browser contexts. Reports embed screenshots, paths and selectors. Inspect them before sharing. Use trusted test data. Live ads, changing text or loading times may affect comparisons.
-- **Scope** covers the initial page state in desktop engines at varying viewport sizes. This local prototype imports the detector and breakpoint planner from the pinned LayoutProof 0.4.0 npm package. Those internal import paths need review before upgrading.
+- **Scope** covers the initial page state in desktop engines at varying viewport sizes. ViewportDelta uses the detector and breakpoint planner from [LayoutProof](https://github.com/TeamNinja999/LayoutProof) 0.4.0. Review the internal import paths before upgrading.
 
 ## Field comparisons
 
-### Phase 4 · Windows desktop
+### Windows desktop
 
 The extracted Windows packages compared these public open-source projects in light and dark modes at 390 and 1280 × 800, with a 300 ms wait. Each row covers the linked pages only.
 
@@ -103,7 +119,7 @@ The extracted Windows packages compared these public open-source projects in lig
 
 Django had 18 matching warning occurrences across the four checks. The demo's deliberately covered button produced three new finding occurrences in each package. A same-page baseline replay gave zero changed pixels in both packages.
 
-### Phase 3
+### CLI and browser coverage
 
 Chrome 158, Firefox 162 and WebKit 27.2 on Windows, light and dark preferences, 390 and 1280 × 800. Each row compares the same engine and theme on each side.
 
@@ -138,3 +154,11 @@ node test/swagger-fixture.js
 node src/cli.js compare reports/swagger-fixture/Swagger-5.11.0.html reports/swagger-fixture/Swagger-5.17.14.html --wait 500 --widths 390,768,1440 --report reports/swagger.html
 ```
 
+
+## Contributing
+
+Run `npm ci` and `npm test` before submitting a change. Use `npm run test:browsers` to check all engines. To rebuild the Pages demo with the included sample, run `npm run demo:pages` after installing the browsers. Share a minimal reproduction, browser, theme and width when reporting an issue. Remove private information from any screenshots you attach.
+
+## License
+
+[MIT](LICENSE). Third-party dependencies retain their own licenses.

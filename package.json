@@ -2,6 +2,9 @@
   "name": "viewportdelta",
   "version": "0.4.0",
   "private": true,
+  "license": "MIT",
+  "repository": "github:TeamNinja999/ViewportDelta",
+  "homepage": "https://teamninja999.github.io/ViewportDelta/",
   "description": "Compare two responsive pages and inspect visual and layout changes offline.",
   "type": "module",
   "engines": {
@@ -11,6 +14,7 @@
     "viewportdelta": "src/cli.js"
   },
   "scripts": {
+    "demo:pages": "node scripts/demo.mjs",
     "test": "node --test test/*.test.js",
     "test:browsers": "node --test test/browsers.js",
     "demo:browsers": "node src/cli.js compare examples/before.html examples/after.html --browsers all --theme both --widths 768,1280 --report reports/browsers.html --fail-on never",
