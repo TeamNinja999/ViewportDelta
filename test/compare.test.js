@@ -19,6 +19,13 @@ test('one changed pixel, no changes, and invalid dimensions',()=>{
   assert.equal(visual(before,after,.1).percent,1);
   assert.throws(()=>visual(before,PNG.sync.write(new PNG({width:5,height:10})),.1));
 });
+test('invalid engines and themes cannot silently fall back to defaults',()=>{
+  for(const [flag,value] of [['--browsers','chromium,invalid'],['--theme','night']]){
+    const result=spawnSync(process.execPath,['src/cli.js','compare','before','after',flag,value],{encoding:'utf8'});
+    assert.equal(result.status,2);
+    assert.ok(result.stderr.includes(flag));
+  }
+});
 test('CLI distinguishes visual changes from new findings, even off the default widths',async()=>{
   const folder=await mkdtemp(join(tmpdir(),'viewportdelta-'));
   const run=(id,...extra)=>spawnSync(process.execPath,['src/cli.js','compare','examples/before.html','examples/after.html','--no-history','--widths','390,768','--report',join(folder,id+'.html'),'--json',join(folder,id+'.json'),...extra],{encoding:'utf8',timeout:60000});

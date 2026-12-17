@@ -21,6 +21,8 @@ h1{font-size:clamp(24px,3vw,36px);letter-spacing:-1.2px;line-height:1.2}
 h2{font-size:17px;letter-spacing:-.35px}
 .eyebrow{color:var(--lav);font-size:11px;font-weight:700;letter-spacing:2px;margin-bottom:6px}
 .sources{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:22px 0}
+#profiles{flex-wrap:wrap;padding-bottom:8px}
+#profiles button{padding:8px 12px}
 .source{display:flex;align-items:center;gap:12px;border-left:3px solid var(--lav);padding:10px 14px;background:#191924;min-width:0}
 .source+div{border-color:var(--mint);background:#112022}
 .source b,.tag{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--lav)}
@@ -71,6 +73,7 @@ footer{margin:18px 0;overflow-wrap:anywhere}
 <body>
 <header><div class="brand"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#2f284d"/><path d="M6 9h7l6 12L25 9h6L19 30z" fill="#beabff"/><path fill="#57e2c7" d="M16 9h6l-3 6z"/></svg><span>Viewport<b>Delta</b></span></div><small id="engine"></small></header>
 <main>
+<nav id="profiles" aria-label="Browser and color scheme"></nav>
 <div class="row"><div><div class="eyebrow">COMPARISON REPORT</div><h1 id="heading"></h1></div><div id="total" class="sub"></div></div>
 <div class="sources"><div class="source"><b>Before</b><code id="before"></code></div><div class="source"><b>After</b><code id="after"></code></div></div>
 <nav aria-label="Viewport widths" id="widths"></nav>
@@ -93,20 +96,11 @@ footer{margin:18px 0;overflow-wrap:anywhere}
 <footer id="scope"></footer>
 </main>
 <script>
-const {report,images}=/*DATA*/;
+const runs=/*DATA*/;
 const $=id=>document.getElementById(id);
 const put=(id,value)=>$(id).textContent=value;
-const {samples,height}=report;
-const n=samples.filter(s=>s.added.length).length;
-const changed=samples.filter(s=>s.pixels).length;
-put('heading',n?'New findings at '+n+(n===1?' width':' widths'):'No new layout findings');
-put('total',changed+' of '+samples.length+' widths changed visually');
-put('engine','Chromium '+report.browser+'  ·  Local report');
-put('before',report.before); put('after',report.after);
-if(report.baseline){
-  const b=report.baseline;
-  put('engine','Baseline · '+b.name+' · '+b.created.slice(0,10)+' · Chromium '+b.browser+(b.browser===report.browser?'':' → '+report.browser));
-}
+const engines={chromium:'Chromium',firefox:'Firefox',webkit:'WebKit'};
+let report,images,samples,height;
 let current=0,mode=0,zoom=false;
 const labels=['New','Existing','Resolved'];
 const names=['added','existing','resolved'];
@@ -153,17 +147,45 @@ function select(i){
   draw();
   $('canvas').scrollTo(0,0);
 }
-samples.forEach((s,i)=>{
-  const btn=document.createElement('button');
-  const dot=document.createElement('span');dot.className='dot '+(s.added.length?'warning':s.pixels?'change':'');
-  btn.append(dot,s.width+'px');btn.title=s.added.length+' new findings · '+s.pixels+' changed pixels';
-  btn.onclick=()=>select(i);$('widths').append(btn);
+function openProfile(index){
+  const width=samples?.[current]?.width;
+  ({report,images}=runs[index]);
+  ({samples,height}=report);
+  const n=samples.filter(s=>s.added.length).length;
+  const changed=samples.filter(s=>s.pixels).length;
+  put('heading',n?'New findings at '+n+(n===1?' width':' widths'):'No new layout findings');
+  put('total',changed+' of '+samples.length+' widths changed visually');
+  const b=report.baseline;
+  put('engine',(b?'Baseline · '+b.name+' · '+b.created.slice(0,10)+' · ':'')+engines[report.engine]+' '+
+    (b && b.browser!==report.browser?b.browser+' → ':'')+report.browser+' · '+report.theme);
+  put('before',report.before); put('after',report.after);
+  [...$('profiles').children].forEach((btn,i)=>btn.setAttribute('aria-pressed',String(i===index)));
+  $('widths').replaceChildren();
+  samples.forEach((s,i)=>{
+    const btn=document.createElement('button');
+    const dot=document.createElement('span');dot.className='dot '+(s.added.length?'warning':s.pixels?'change':'');
+    btn.append(dot,s.width+'px');btn.title=s.added.length+' new findings · '+s.pixels+' changed pixels';
+    btn.onclick=()=>select(i);$('widths').append(btn);
+  });
+  put('scope','Pink dot = new finding · Violet = visual change · Green = unchanged pixels. Pixel threshold '+report.threshold+'. Findings can extend below the visible screenshot.'+
+    (report.smart?' Smart breakpoints (px) · Before: '+(report.smart.before.join(', ')||'none')+' · After: '+(report.smart.after.join(', ')||'none')+' · Skipped: '+report.smart.skipped:''));
+  const match=samples.findIndex(s=>s.width===width);
+  select(match>=0?match:Math.max(0,samples.findIndex(s=>n?s.added.length:s.pixels)));
+}
+const scores=runs.map(({report:r},i)=>{
+  const btn=document.createElement('button'), dot=document.createElement('span');
+  const added=r.samples.reduce((sum,s)=>sum+s.added.length,0);
+  const changed=r.samples.filter(s=>s.pixels).length;
+  dot.className='dot '+(added?'warning':changed?'change':'');
+  btn.append(dot,engines[r.engine]+' · '+r.theme+(added?' · '+added+' new':''));
+  btn.title=changed+' of '+r.samples.length+' widths changed visually';
+  btn.onclick=()=>openProfile(i);
+  $('profiles').append(btn);
+  return added?2:changed?1:0;
 });
 [...$('modes').children].forEach((b,i)=>b.onclick=()=>{mode=i;draw()});
 window.addEventListener('resize',draw);
 $('slider').oninput=e=>$('frame').style.setProperty('--split',e.target.value+'%');
 $('zoom').onclick=()=>{zoom=!zoom;$('zoom').setAttribute('aria-pressed',String(zoom));draw()};
-put('scope','Pink dot = new finding · Violet = visual change · Green = unchanged pixels. Pixel threshold '+report.threshold+'. Findings can extend below the visible screenshot.'+
-  (report.smart?' Smart breakpoints (px) · Before: '+(report.smart.before.join(', ')||'none')+' · After: '+(report.smart.after.join(', ')||'none')+' · Skipped: '+report.smart.skipped:''));
-select(Math.max(0,samples.findIndex(s=>n?s.added.length:s.pixels)));
+openProfile(scores.indexOf(Math.max(...scores)));
 </script></body></html>

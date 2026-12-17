@@ -28,6 +28,11 @@ test('a saved smart baseline survives deletion of its source and masked layout r
   await writeFile(join(dir,'new.html'),source+'<div id="ad" style="background:gold">Sale</div>');
   const base=run('baseline','release','old.html','--smart','--widths','768','--ignore','#ad');
   assert.equal(base.status,0,base.stderr);
+  const baselineDir=join(dir,'.viewportdelta','baselines');
+  const {profiles:[legacy]}=JSON.parse(await readFile(join(baselineDir,'release.json'),'utf8'));
+  delete legacy.engine;
+  delete legacy.theme;
+  await writeFile(join(baselineDir,'legacy.json'),JSON.stringify(legacy));
   assert.equal(run('baseline','release','new.html').status,2);
   assert.equal(run('baseline','../escape','new.html').status,2);
   await unlink(join(dir,'old.html'));
@@ -42,7 +47,9 @@ test('a saved smart baseline survives deletion of its source and masked layout r
     assert.equal(s.pixels,0);
     assert.equal(s.added[0].rule,'covered-control');
   }
-  assert.equal(run(...args,'--fail-on','visual','--no-history').status,0);
+  const replay=run('compare','--baseline','legacy','new.html','--fail-on','visual','--no-history');
+  assert.equal(replay.status,0,replay.stderr);
+  assert.match(replay.stdout,/chromium · light/);
   const index=run('history').stdout.trim();
   const html=await readFile(index,'utf8');
   assert.match(html,/1 saved runs?/);

@@ -1,8 +1,8 @@
-import { chromium } from 'playwright';
+import { chromium, firefox, webkit } from 'playwright';
 import { PNG } from 'pngjs';
 import pixelmatch from 'pixelmatch';
 import { detect } from 'layoutproof/dist/detect.js';
-import { discover } from 'layoutproof/dist/smart.js';
+import { discover, planWidths } from 'layoutproof/dist/smart.js';
 import { stat } from 'node:fs/promises';
 import { resolve, basename, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -14,9 +14,10 @@ async function target(input) {
     return { url: u.href, label: u.origin + u.pathname };
   }
   let file = resolve(input);
+  const label=basename(file);
   if ((await stat(file)).isDirectory()) file = join(file, 'index.html');
   if (!/\.html?$/i.test(file) || !(await stat(file)).isFile()) throw Error('Expected an HTML file or URL.');
-  return { url: pathToFileURL(file).href, label: basename(file) };
+  return { url: pathToFileURL(file).href, label };
 }
 
 // A moving element is still the same issue when its rule and both selectors match.
@@ -61,7 +62,15 @@ export function visual(before, after, threshold, regions = []) {
   return {pixels, ignored, percent: pixels * 100 / compared, diff: PNG.sync.write(diff)};
 }
 
-async function launch() {
+export const engines=['chromium','firefox','webkit'];
+export const themes=['light','dark'];
+
+async function launch(engine='chromium') {
+  if(engine!=='chromium') {
+    if(!engines.includes(engine)) throw Error('Unknown browser');
+    try { return await ({firefox,webkit})[engine].launch(); }
+    catch(e) { throw Error('Run npx playwright install '+engine+'. '+e.message.split('\n')[0]); }
+  }
   const errors = [];
   for (const channel of ['chrome', 'msedge', undefined]) {
     try { return await chromium.launch({channel, chromiumSandbox: process.platform === 'win32'}); }
@@ -70,10 +79,34 @@ async function launch() {
   throw Error('Install Chrome or run npx playwright install chromium.\n' + errors.join('\n'));
 }
 
+// Firefox and WebKit lack Chromium's debugging protocol. Use accessible CSS rules.
+async function breakpoints(page, options) {
+  if ((options.engine??'chromium')==='chromium') return discover(page,options.widths);
+  const {conditions,unreadable}=await page.evaluate(()=>{
+    const conditions=[], seen=new Set();
+    let unreadable=0;
+    function visit(sheet) {
+      if(!sheet || seen.has(sheet)) return;
+      seen.add(sheet);
+      if(sheet.media?.mediaText) conditions.push(sheet.media.mediaText);
+      let rules;
+      try { rules=sheet.cssRules; } catch { unreadable++; return; }
+      for(const rule of rules??[]) {
+        if(rule.styleSheet) visit(rule.styleSheet);
+        if(rule.cssRules || rule.media) visit(rule);
+      }
+    }
+    for(const sheet of [...document.styleSheets,...document.adoptedStyleSheets]) visit(sheet);
+    return {conditions,unreadable};
+  });
+  if(unreadable) console.warn(options.engine+' skipped '+unreadable+' inaccessible stylesheets. Use explicit widths for missing breakpoints.');
+  return planWidths(options.widths,conditions);
+}
+
 async function capture(browser, source, width, options, smart) {
   const page = await browser.newPage({
     viewport:{width,height:options.height}, deviceScaleFactor:1, reducedMotion:'reduce',
-    colorScheme:'light', locale:'en-US', timezoneId:'UTC', acceptDownloads:false
+    colorScheme:options.theme??'light', locale:'en-US', timezoneId:'UTC', acceptDownloads:false
   });
   let timer;
   try {
@@ -85,7 +118,7 @@ async function capture(browser, source, width, options, smart) {
         await document.fonts.ready;
         await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
       });
-      const plan = smart ? await discover(page,options.widths) : null;
+      const plan = smart ? await breakpoints(page,options) : null;
       const findings = await page.evaluate(detect);
       const regions = options.ignore?.length ? await page.evaluate(selectors => {
         return selectors.flatMap(selector => Array.from(document.querySelectorAll(selector),el=>{
@@ -109,7 +142,7 @@ async function capture(browser, source, width, options, smart) {
 
 export async function snapshot(input,options) {
   const source=await target(input);
-  const browser=await launch();
+  const browser=await launch(options.engine);
   try {
     const samples=[], widths=new Set(options.widths);
     for(const width of widths) {
@@ -119,6 +152,7 @@ export async function snapshot(input,options) {
     }
     samples.sort((a,b)=>a.width-b.width);
     return {format:1,label:source.label,created:new Date().toISOString(),browser:browser.version(),
+      engine:options.engine??'chromium',theme:options.theme??'light',
       height:options.height,wait:options.wait,ignore:options.ignore??[],samples};
   } finally { await browser.close(); }
 }
@@ -126,9 +160,10 @@ export async function snapshot(input,options) {
 export async function compare(inputs, options, saved) {
   const [left,right] = saved ? [saved,await target(inputs[0])] : await Promise.all(inputs.map(target));
   if(saved) options={...options,widths:saved.samples.map(s=>s.width),height:saved.height,
-    wait:saved.wait,ignore:saved.ignore,smart:false};
-  const browser = await launch();
+    engine:saved.engine??'chromium',theme:saved.theme??'light',wait:saved.wait,ignore:saved.ignore,smart:false};
+  const browser = await launch(options.engine);
   const report = {before:left.label, after:right.label, browser:browser.version(), height:options.height,
+    engine:options.engine??'chromium',theme:options.theme??'light',
     threshold:options.threshold, ignore:options.ignore??[], boxes:options.boxes??[], samples:[]};
   if(saved) report.baseline={name:options.baseline,created:saved.created,browser:saved.browser};
   const images = {};

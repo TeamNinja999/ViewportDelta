@@ -1,6 +1,6 @@
 {
   "name": "viewportdelta",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Compare two responsive pages and inspect visual and layout changes offline.",
   "type": "module",
@@ -12,6 +12,8 @@
   },
   "scripts": {
     "test": "node --test test/*.test.js",
+    "test:browsers": "node --test test/browsers.js",
+    "demo:browsers": "node src/cli.js compare examples/before.html examples/after.html --browsers all --theme both --widths 768,1280 --report reports/browsers.html --fail-on never",
     "demo": "node src/cli.js compare examples/before.html examples/after.html --widths 390,480,481,768,1280 --report reports/demo.html --fail-on never"
   },
   "dependencies": {

@@ -19,3 +19,13 @@ button{background:#2257bc;color:white;border:0}
 #notice{display:none;background:#ffe7b3;color:#8c4400}
 @media(max-width:480px){.candidate #notice{display:block;position:absolute;inset:0}}
 @media(max-width:479px){.candidate .actions{flex-direction:column-reverse;gap:10px}.candidate #notice{position:static}}
+@media(prefers-color-scheme:dark){
+  body{background:#0f172a;color:#e2ecff}
+  section{background:#1e2d47}
+  header,header span,i,dt,p{color:#adcaff}
+  button{background:#355fd6}
+  /* Regression in the candidate's dark tablet layout. */
+  @media(min-width:700px) and (max-width:800px){
+    .candidate #notice{display:block;position:absolute;inset:0}
+  }
+}

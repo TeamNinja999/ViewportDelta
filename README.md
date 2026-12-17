@@ -1,4 +1,4 @@
-# ViewportDelta · Phase 2
+# ViewportDelta · Phase 3
 
 Compare two web pages at matching viewport sizes. See pixel changes separately from new, existing and resolved LayoutProof findings. No server or account is needed to open a finished HTML report.
 
@@ -22,6 +22,29 @@ node src/cli.js compare examples/before.html examples/after.html --smart --width
 
 The demo page changes intentionally. Exit 1 indicates a new layout finding. Use `--fail-on visual` to fail on any detected pixel change, or `--fail-on never` to report only. Exit 2 indicates a usage or capture error. Exit 0 means the chosen failure condition was not met.
 
+## Browsers and dark mode
+
+The default is one Chromium run with a light color preference. Choose a single browser, a comma-separated list or `all`. Select `light`, `dark` or `both` with `--theme`.
+
+```sh
+npx playwright install firefox webkit
+npm run test:browsers
+npm run demo:browsers
+```
+
+Open `reports/browsers.html`. At 768px the candidate's dark tablet layout covers the boarding pass button in all three engines. Switch to light or select 1280px to see the clean controls. Each browser and theme has a button. Switching keeps the current width if available. The report opens on a new finding first, then a visual change if there are no new findings.
+
+```sh
+node src/cli.js compare examples/before.html examples/after.html --browsers firefox,webkit --theme dark --widths 768
+node src/cli.js baseline trip examples/before.html --browsers all --theme both --widths 768,1280
+node src/cli.js compare --baseline trip examples/after.html --json trip.json
+```
+
+- Each browser and theme combination runs in sequence. The two sides always use the same engine and color preference. Three engines and two themes multiply the number of checks and the size of reports. Start with one or two widths.
+- Chromium tries installed Chrome, Edge, then Playwright Chromium. Firefox and WebKit use Playwright builds. WebKit provides engine coverage only. It cannot certify Safari or iOS behavior.
+- Dark mode requests `prefers-color-scheme: dark`. Sites that use their own toggle may look identical in both runs.
+- A finding in any combination can trigger exit 1. A failed capture returns 2. Single-profile JSON keeps its existing shape with added `engine` and `theme` fields. Multiple profiles are grouped in a `profiles` array. History counts each tested width in each profile.
+
 ## Local baselines and history
 
 From the same project directory, create a named reference and compare against it later. The reference page can then be offline.
@@ -34,7 +57,7 @@ node src/cli.js history
 
 Open the printed history path. At 480px, the notice hides the button. The masked pixels do not count, but the blocked control still causes exit 1. Use **Difference** to see striped excluded areas.
 
-- **Baseline files** live in `.viewportdelta/baselines`. Choose a new name for each reference. Widths (including any smart discoveries), height, wait and CSS selector list are frozen at capture. A new comparison visits only the candidate, so new breakpoints cannot be added to an old reference. Compare two live pages to rediscover both sets.
+- **Baseline files** live in `.viewportdelta/baselines`. Choose a new name for each reference. Browsers, themes, widths (including smart discoveries), height, wait and CSS selectors are frozen at capture. Phase 2 files replay in Chromium light mode. A new comparison visits only the candidate, so new breakpoints cannot be added to an old reference. Compare two live pages to rediscover both sets.
 - **Ignore regions**: repeat `--ignore ".clock"` when capturing a baseline or comparing two live pages. Each selector masks the union of its matching rectangles in both views. An absent selector contributes no rectangle. For any comparison, add `--ignore-box 0,0,300,60` for a fixed viewport region (x, y, width, height in pixels). Overlaps count once. The percent uses only unmasked pixels. Full-screen masks are rejected.
 - **History**: completed comparisons, including those with findings, save a standalone HTML report and a summary in `.viewportdelta/history`. Run `node src/cli.js history` to rebuild the index. An explicit `--report` saves an extra copy. Use `--no-history` for a standalone report only. Delete a run's HTML and matching JSON to remove it, then rebuild the index.
 - **Privacy**: ignores affect pixel scoring only. Original screenshots are still visible. History and baselines remain on disk until removed. Keep these files private and out of Git.
@@ -47,13 +70,28 @@ Pass two trusted URLs, HTML files or directories with an index.html. For example
 node src/cli.js compare http://localhost:3000 http://localhost:3001 --widths 390,768,1440 --height 800 --wait 500 --report reports/review.html
 ```
 
-- **Smart mode** merges both pages' pixel-based breakpoints discovered at the smallest base width. LayoutProof selects up to 12 boundaries per page. Omit this flag to scan only the chosen widths.
+- **Smart mode** merges both pages' pixel-based breakpoints discovered at the smallest base width. LayoutProof selects up to 12 boundaries per page. Firefox and WebKit read accessible CSS rules and warn about unreadable sheets, including some cross-origin and local files. Set explicit widths to ensure matching coverage.
 - **Visual changes** use PNGs at device scale 1 and Pixelmatch with anti-alias filtering. Lower `--threshold` from 0.1 to increase sensitivity. The percentage covers the visible viewport, not the entire scrollable page.
 - **Layout changes** match the same width, rule, CSS selector and related selector. Selectors can drift after DOM edits. A change to an existing finding's severity or size does not create a new finding. Review warnings before treating them as defects.
 - **Privacy**: the two pages load with separate fresh browser contexts. Reports embed screenshots, paths and selectors. Inspect them before sharing. Use trusted test data. Live ads, changing text or loading times may affect comparisons.
-- **Scope**: initial page state, desktop Chromium at varying sizes, light mode. No hosted storage, CI integration or desktop installer yet. This local prototype imports the detector and breakpoint planner from the pinned LayoutProof 0.4.0 npm package. Those internal import paths need review before upgrading.
+- **Scope** covers the initial page state in desktop engines at varying viewport sizes. No hosted storage, CI integration or desktop installer yet. This local prototype imports the detector and breakpoint planner from the pinned LayoutProof 0.4.0 npm package. Those internal import paths need review before upgrading.
 
 ## Field comparisons
+
+### Phase 3
+
+Chrome 158, Firefox 162 and WebKit 27.2 on Windows, light and dark preferences, 390 and 1280 × 800. Each row compares the same engine and theme on each side.
+
+| Comparison | Checks | Visually changed | New findings |
+| --- | ---: | ---: | ---: |
+| RatioKit, ReadmeProof, CodeFrame, RepoTree and PaletteLab against themselves | 60 | 0 | 0 |
+| ImageDiet against itself, 1 second wait | 12 | 1 | 0 |
+| Swagger UI 5.11.0 → 5.17.14 | 12 | 0 | 0 |
+| Python asyncio docs 3.13 → 3.14 | 12 | 12 | 0 |
+
+ImageDiet initially varied in two Chromium dark captures with a 200 ms wait. At 1 second, 23 pixels still differed at 390px (0.007%). Same-page repeats measure capture stability. Version comparisons and the intentional dark-mode example exercise change detection.
+
+### Earlier Chromium comparisons
 
 Chrome 158.0.8127.108, 390/768/1440 × 800, threshold 0.1. Values show the percentage of changed screenshot pixels. These checks sampled specific views of each project, not entire websites.
 
