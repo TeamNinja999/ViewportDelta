@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>ViewportDelta · Comparison</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--paper:#151820;--border:#30333f;--muted:#acb2c4;--lav:#b9a2ff;--mint:#54dec3;--red:#ff94ac}
+body{margin:0;background:#0c0e14;color:#f5f6fc;font:14px/1.5 "Segoe UI",system-ui,sans-serif}
+header,.row,nav,.group,.legend,button,.brand{display:flex;align-items:center;gap:10px}
+header,.row,.legend{justify-content:space-between}
+header{padding:18px 4%;border-bottom:1px solid var(--border);background:#11141b}
+.brand{font-size:21px;font-weight:700;letter-spacing:-.8px}
+.brand b{color:var(--lav)}
+small,.legend,.sub,footer{color:var(--muted);font-size:13px}
+main{max-width:1680px;width:92%;margin:30px auto}
+h1,h2,p{margin:0}
+h1{font-size:clamp(24px,3vw,36px);letter-spacing:-1.2px;line-height:1.2}
+h2{font-size:17px;letter-spacing:-.35px}
+.eyebrow{color:var(--lav);font-size:11px;font-weight:700;letter-spacing:2px;margin-bottom:6px}
+.sources{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:22px 0}
+.source{display:flex;align-items:center;gap:12px;border-left:3px solid var(--lav);padding:10px 14px;background:#191924;min-width:0}
+.source+div{border-color:var(--mint);background:#112022}
+.source b,.tag{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--lav)}
+.source+div b{color:var(--mint)}
+code,.num{font:13px/1.5 Consolas,monospace}
+code{overflow-wrap:anywhere}
+nav{overflow-x:auto;padding:3px 2px 13px}
+button{flex-shrink:0;background:#191c25;color:#cbd0de;border:1px solid var(--border);border-radius:8px;padding:9px 14px;font:600 13px "Segoe UI",sans-serif;cursor:pointer;justify-content:center}
+button:hover{background:#2a2f3d}
+button[aria-pressed=true]{background:#36304e;color:#e1d5ff;border-color:#9170ea}
+.dot{width:7px;height:7px;display:inline-block;border-radius:50%;background:var(--mint)}
+.warning{background:var(--red)}.change{background:var(--lav)}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:18px;align-items:start}
+.panel{border:1px solid var(--border);border-radius:15px;background:var(--paper);overflow:hidden}
+.top{padding:14px 16px;flex-wrap:wrap}
+.group{gap:3px;flex-wrap:wrap}
+.group button{background:none;border:1px solid transparent;padding:7px 10px;color:var(--muted)}
+.group button[aria-pressed=true]{background:#332d4b;color:#e4dbff}
+.group button:hover{border-color:#615671}
+#canvas{background:radial-gradient(#30323e 1px,transparent 1px) 0 0 /16px 16px,#0f1118;padding:20px;overflow:auto;max-height:78vh;border-block:1px solid var(--border)}
+#frame{margin:auto;isolation:isolate;position:relative;box-shadow:0 4px 24px #0006;--split:50%;overflow:hidden;border-radius:5px}
+#frame img{position:absolute;inset:0;display:block;width:100%;height:100%}
+#left{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+#divider{position:absolute;left:var(--split);height:100%;width:3px;background:#9864ff;box-shadow:0 0 0 1px #fff9;transform:translateX(-50%);pointer-events:none}
+#divider:after{content:'◀ ▶';font-size:12px;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#7043db;border:2px solid white;width:38px;height:38px;border-radius:50%;box-shadow:0 2px 8px #1115;display:grid;place-items:center;color:white}
+input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
+#frame:focus-within{outline:3px solid var(--lav)}
+#frame [hidden]{display:none}
+.legend{padding:13px 16px;flex-wrap:wrap}
+.legend span:first-child{color:var(--lav)}
+.legend span:last-child{color:var(--mint)}
+aside{padding:20px}
+#amount{font-size:36px;letter-spacing:-1.2px;font-weight:600;line-height:1.3;margin-top:10px}
+.track{height:6px;border-radius:8px;background:#323444;margin:16px 0 8px;overflow:hidden}
+#bar{height:100%;background:var(--lav)}
+hr{margin:20px 0;border:0;border-top:1px solid var(--border)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);margin-top:14px;gap:6px}
+.stats div{padding:10px 4px;text-align:center;border-radius:9px;background:#21242f;color:var(--muted);font-size:12px}
+.stats strong{display:block;font-size:22px;color:white}
+#added{color:var(--red)}#resolved{color:var(--mint)}
+details{margin-top:12px;background:#1e212b;padding:10px;border-radius:8px;overflow-wrap:anywhere}
+summary{cursor:pointer;font-weight:600}
+details code{display:block;margin:9px 0 4px;color:#e1d7ff}
+details p,#issues>p{font-size:13px;color:var(--muted);margin-top:10px}
+footer{margin:18px 0;overflow-wrap:anywhere}
+@media(max-width:970px){.layout{grid-template-columns:100%}.sources{grid-template-columns:100%;gap:6px}main{margin-top:20px}.source{display:block}code{display:block}#canvas{padding:10px}header small{display:none}.row{flex-wrap:wrap}}
+</style></head>
+<body>
+<header><div class="brand"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#2f284d"/><path d="M6 9h7l6 12L25 9h6L19 30z" fill="#beabff"/><path fill="#57e2c7" d="M16 9h6l-3 6z"/></svg><span>Viewport<b>Delta</b></span></div><small id="engine"></small></header>
+<main>
+<div class="row"><div><div class="eyebrow">COMPARISON REPORT</div><h1 id="heading"></h1></div><div id="total" class="sub"></div></div>
+<div class="sources"><div class="source"><b>Before</b><code id="before"></code></div><div class="source"><b>After</b><code id="after"></code></div></div>
+<nav aria-label="Viewport widths" id="widths"></nav>
+<div class="layout">
+<section class="panel"><div class="row top">
+<div class="group" id="modes"><button>Slider</button><button>Difference</button><button>Before</button><button>After</button></div>
+<div class="row"><span class="num" id="size"></span><button id="zoom" aria-pressed="false">1:1</button></div></div>
+<div id="canvas"><div id="frame">
+<img id="base" alt="After screenshot"><img id="left" alt="Before screenshot"><div id="divider"></div>
+<input id="slider" type="range" min="0" max="100" value="50" aria-label="Percent of before screenshot visible">
+</div></div><div class="legend"><span id="legendL"></span><span id="hint"></span><span id="legendR"></span></div>
+</section>
+<aside class="panel" aria-live="polite">
+<h2>Visual change</h2><div id="amount"></div><div class="track"><div id="bar"></div></div><div id="count" class="sub"></div>
+<hr><h2>Layout findings</h2>
+<div class="stats"><div><strong id="added"></strong>New</div><div><strong id="existing"></strong>Existing</div><div><strong id="resolved"></strong>Resolved</div></div>
+<div id="issues"></div>
+</aside></div>
+<footer id="scope"></footer>
+</main>
+<script>
+const {report,images}=/*DATA*/;
+const $=id=>document.getElementById(id);
+const put=(id,value)=>$(id).textContent=value;
+const {samples,height}=report;
+const n=samples.filter(s=>s.added.length).length;
+const changed=samples.filter(s=>s.pixels).length;
+put('heading',n?'New findings at '+n+(n===1?' width':' widths'):'No new layout findings');
+put('total',changed+' of '+samples.length+' widths changed visually');
+put('engine','Chromium '+report.browser+'  ·  Local report');
+put('before',report.before); put('after',report.after);
+let current=0,mode=0,zoom=false;
+const labels=['New','Existing','Resolved'];
+const names=['added','existing','resolved'];
+function draw(){
+  const s=samples[current], photos=images[s.width];
+  $('frame').style.width=(zoom?s.width:Math.min(s.width, Math.floor(Math.max(360,innerHeight*.72)*s.width/height)))+'px';
+  $('frame').style.maxWidth=zoom?'none':'100%';
+  $('frame').style.aspectRatio=s.width+'/'+height;
+  $('base').src='data:image/png;base64,'+photos[[1,2,0,1][mode]];
+  $('base').alt=['After','Pixel differences','Before','After'][mode]+' at '+s.width+'px';
+  $('left').src='data:image/png;base64,'+photos[0];
+  for(const id of ['left','divider','slider']) $(id).hidden=mode!==0;
+  [...$('modes').children].forEach((btn,i)=>btn.setAttribute('aria-pressed',String(i===mode)));
+  put('legendL',mode===0?'Before':'');
+  put('legendR',mode===0?'After':'');
+  put('hint',['Drag or use arrow keys','Pink marks changed pixels','Before screenshot','After screenshot'][mode]);
+}
+function select(i){
+  current=i;
+  const s=samples[i];
+  [...$('widths').children].forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));
+  put('size',s.width+' × '+height);
+  put('amount',s.pixels&&s.percent<0.01?'<0.01%':s.percent.toFixed(2)+'%');
+  $('bar').style.width=s.percent+'%';
+  put('count',s.pixels.toLocaleString()+' of '+(s.width*height).toLocaleString()+' pixels');
+  $('issues').replaceChildren();
+  names.forEach((key,k)=>{
+    put(key,s[key].length);
+    for(const f of s[key]){
+      const d=document.createElement('details');
+      d.open=!$('issues').children.length;
+      for(const [tag,text] of [['summary',labels[k]+' · '+f.rule],['code',[f.selector,f.related].filter(Boolean).join(' / ')],['p',f.detail]]){
+        const el=document.createElement(tag);el.textContent=text;d.append(el);
+      }
+      $('issues').append(d);
+    }
+  });
+  if(!$('issues').children.length){
+    const p=document.createElement('p');
+    p.textContent=s.pixels?'Pixels changed, but neither page triggered a layout rule at this width.':'No pixel changes or layout findings at this width.';
+    $('issues').append(p);
+  }
+  draw();
+  $('canvas').scrollTo(0,0);
+}
+samples.forEach((s,i)=>{
+  const btn=document.createElement('button');
+  const dot=document.createElement('span');dot.className='dot '+(s.added.length?'warning':s.pixels?'change':'');
+  btn.append(dot,s.width+'px');btn.title=s.added.length+' new findings · '+s.pixels+' changed pixels';
+  btn.onclick=()=>select(i);$('widths').append(btn);
+});
+[...$('modes').children].forEach((b,i)=>b.onclick=()=>{mode=i;draw()});
+window.addEventListener('resize',draw);
+$('slider').oninput=e=>$('frame').style.setProperty('--split',e.target.value+'%');
+$('zoom').onclick=()=>{zoom=!zoom;$('zoom').setAttribute('aria-pressed',String(zoom));draw()};
+put('scope','Pink dot = new finding · Violet = visual change · Green = unchanged pixels. Pixel threshold '+report.threshold+'. Findings can extend below the visible screenshot.'+
+  (report.smart?' Smart breakpoints (px) · Before: '+(report.smart.before.join(', ')||'none')+' · After: '+(report.smart.after.join(', ')||'none')+' · Skipped: '+report.smart.skipped:''));
+select(Math.max(0,samples.findIndex(s=>n?s.added.length:s.pixels)));
+</script></body></html>
