@@ -4,7 +4,7 @@
 
 Compare two versions of a web page across screen sizes, browsers and themes. Drag a slider to inspect changed pixels and see which layout problems appeared, persisted or disappeared. ViewportDelta runs locally and saves a self-contained HTML report.
 
-[![Before and after screenshots showing a gate notice covering a button](assets/preview.jpg)](https://teamninja999.github.io/ViewportDelta/)
+[![At 480px the baseline shows a boarding pass button. The new bug hides it behind a gate update.](assets/preview.jpg)](https://teamninja999.github.io/ViewportDelta/)
 
 ### Try it in 30 seconds
 
