@@ -3,3 +3,4 @@ reports/
 .viewportdelta/
 .env*
 *.log
+build/

@@ -1,0 +1,121 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="ViewportDelta" Background="#10121B" Foreground="#F4F5FF" FontFamily="Segoe UI" FontSize="14"
+ Width="850" Height="750" MinWidth="715" MinHeight="510" WindowStartupLocation="CenterScreen" UseLayoutRounding="True">
+ <Window.Resources>
+  <Style TargetType="Button">
+   <Setter Property="Foreground" Value="#E3E2FA"/><Setter Property="Background" Value="#2A2E41"/>
+   <Setter Property="Padding" Value="16,9"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FontWeight" Value="SemiBold"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+    <Border x:Name="face" CornerRadius="8" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+    <ControlTemplate.Triggers>
+     <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="face" Property="Opacity" Value=".8"/></Trigger>
+     <Trigger Property="IsPressed" Value="True"><Setter TargetName="face" Property="Opacity" Value=".6"/></Trigger>
+     <Trigger Property="IsEnabled" Value="False"><Setter TargetName="face" Property="Opacity" Value=".45"/></Trigger>
+    </ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style TargetType="RadioButton">
+   <Setter Property="Foreground" Value="#B8BDD4"/><Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RadioButton">
+    <Border x:Name="tab" Padding="14,9" Background="Transparent" CornerRadius="7">
+     <ContentPresenter HorizontalAlignment="Center"/>
+    </Border>
+    <ControlTemplate.Triggers>
+     <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="tab" Property="Background" Value="#23273A"/></Trigger>
+     <Trigger Property="IsChecked" Value="True"><Setter TargetName="tab" Property="Background" Value="#393252"/><Setter Property="Foreground" Value="#E8DDFF"/><Setter Property="FontWeight" Value="SemiBold"/></Trigger>
+    </ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style TargetType="TextBox">
+   <Setter Property="Background" Value="#11141F"/><Setter Property="Foreground" Value="#FAFAFF"/>
+   <Setter Property="CaretBrush" Value="#C4ACFF"/><Setter Property="VerticalContentAlignment" Value="Center"/>
+   <Setter Property="Height" Value="40"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TextBox">
+    <Border Name="box" BorderBrush="#363B50" Background="{TemplateBinding Background}" BorderThickness="1" CornerRadius="7" Padding="10,2">
+     <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"/>
+    </Border>
+    <ControlTemplate.Triggers><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="box" Property="BorderBrush" Value="#B39BFF"/></Trigger></ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style x:Key="Caption" TargetType="TextBlock"><Setter Property="FontSize" Value="13"/><Setter Property="Foreground" Value="#BDC3D7"/><Setter Property="Margin" Value="0,0,0,7"/></Style>
+  <Style x:Key="Card" TargetType="Border"><Setter Property="Background" Value="#191D2B"/><Setter Property="BorderBrush" Value="#2D3245"/><Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="14"/><Setter Property="Padding" Value="20,16"/></Style>
+ </Window.Resources>
+ <ScrollViewer VerticalScrollBarVisibility="Auto">
+  <StackPanel Margin="30,22">
+   <DockPanel>
+    <Button DockPanel.Dock="Right" Name="History" Content="History  ↗" ToolTip="Open all comparisons in your browser"/>
+    <Border Width="40" Height="40" Background="#322B50" CornerRadius="11" Margin="0,0,11,0">
+     <Canvas Width="28" Height="28"><Path Stroke="#C0A5FF" StrokeThickness="4" Data="M 2,5 L 10,22 L 18,5"/><Path Stroke="#57E4C7" StrokeThickness="4" Data="M 15,22 L 26,22 L 21,11"/></Canvas>
+    </Border>
+    <TextBlock FontSize="22" FontWeight="Bold" VerticalAlignment="Center">Viewport<Run Foreground="#BEA5FF">Delta</Run></TextBlock>
+    <TextBlock Name="Version" VerticalAlignment="Center" Margin="11,4" Foreground="#979FBC" FontSize="12"/>
+   </DockPanel>
+   <StackPanel Name="Form">
+    <DockPanel Margin="0,20,0,12">
+     <Button DockPanel.Dock="Right" Name="Demo" Content="Load example" Background="Transparent" Foreground="#C2ABFF" Padding="8,5"/>
+     <StackPanel Orientation="Horizontal">
+      <RadioButton Name="Live" Content="Compare pages" IsChecked="True"/>
+      <RadioButton Name="Create" Content="Save baseline"/>
+      <RadioButton Name="Replay" Content="Use baseline"/>
+     </StackPanel>
+    </DockPanel>
+    <Border Style="{StaticResource Card}">
+     <StackPanel>
+      <TextBlock Name="FirstLabel" Style="{StaticResource Caption}" Foreground="#C6B2FF" Text="Before"/>
+      <DockPanel>
+       <Button DockPanel.Dock="Right" Name="PickFirst" Width="95" Margin="10,0,0,0" Content="Browse"/>
+       <TextBox Name="First" AutomationProperties.Name="Before page or baseline name"/>
+      </DockPanel>
+      <TextBlock Name="SecondLabel" Style="{StaticResource Caption}" Foreground="#6BE0C8" Margin="0,12,0,7" Text="After"/>
+      <DockPanel>
+       <Button DockPanel.Dock="Right" Name="PickSecond" Width="95" Margin="10,0,0,0" Content="Browse"/>
+       <TextBox Name="Second" AutomationProperties.Name="After or source page"/>
+      </DockPanel>
+      <TextBlock Name="Help" Foreground="#A4ACC5" Margin="0,11,0,0" FontSize="12" Text="Paste trusted web addresses or choose local HTML files."/>
+     </StackPanel>
+    </Border>
+    <Border Style="{StaticResource Card}" Margin="0,14,0,0">
+     <StackPanel>
+      <StackPanel Name="Settings">
+       <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <StackPanel>
+         <TextBlock Style="{StaticResource Caption}" Text="Browser"/>
+         <StackPanel Orientation="Horizontal">
+          <RadioButton Name="Chrome" IsChecked="True" Content="Chromium" ToolTip="Installed Chrome or Edge"/>
+          <RadioButton Name="Fox" Content="Firefox"/><RadioButton Name="Web" Content="WebKit"/><RadioButton Name="All" Content="All"/>
+         </StackPanel>
+        </StackPanel>
+        <StackPanel Grid.Column="1">
+         <TextBlock Style="{StaticResource Caption}" Text="Color scheme"/>
+         <StackPanel Orientation="Horizontal">
+          <RadioButton Name="Light" IsChecked="True" Content="Light"/><RadioButton Name="Dark" Content="Dark"/><RadioButton Name="Both" Content="Both"/>
+         </StackPanel>
+        </StackPanel>
+       </Grid>
+       <Grid Margin="0,14,0,0">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="110"/><ColumnDefinition Width="120"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <StackPanel Margin="0,0,14,0"><TextBlock Style="{StaticResource Caption}" Text="Viewport widths (px)"/><TextBox Name="Widths" Text="390, 768, 1280" AutomationProperties.Name="Widths"/></StackPanel>
+        <StackPanel Grid.Column="1" Margin="0,0,14,0"><TextBlock Style="{StaticResource Caption}" Text="Height (px)"/><TextBox Name="ViewHeight" Text="800" AutomationProperties.Name="Height"/></StackPanel>
+        <StackPanel Grid.Column="2" Margin="0,0,14,0"><TextBlock Style="{StaticResource Caption}" Text="Wait (ms)"/><TextBox Name="Delay" Text="300" AutomationProperties.Name="Wait"/></StackPanel>
+        <CheckBox Name="Smart" Grid.Column="3" Foreground="#D7D9ED" VerticalAlignment="Center" Margin="2,24,0,0" Content="Smart widths" ToolTip="Also test widths around CSS breakpoints. This can take longer."/>
+       </Grid>
+      </StackPanel>
+      <DockPanel Margin="0,12,0,0">
+       <Button Name="Install" DockPanel.Dock="Right" Content="Get Firefox + WebKit" FontSize="12" Padding="6,4" Background="Transparent" Foreground="#C2ABFF"/>
+       <TextBlock Name="BrowserHint" Text="Chromium uses installed Chrome or Edge." VerticalAlignment="Center" Foreground="#A4ACC5" FontSize="12"/>
+      </DockPanel>
+     </StackPanel>
+    </Border>
+   </StackPanel>
+   <DockPanel Margin="0,18,0,0">
+    <Button DockPanel.Dock="Right" Name="Run" Background="#BCA3FF" Foreground="#171127" MinWidth="174" Height="46" Content="Compare pages  →" IsDefault="True" FontSize="15"/>
+    <Button DockPanel.Dock="Right" Name="Report" Visibility="Collapsed" Content="Open report  ↗" Margin="0,0,10,0" Height="46"/>
+    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+     <TextBlock Name="Status" FontWeight="SemiBold" Foreground="#68E3CA" Text="Ready to compare"/>
+     <TextBlock Name="Detail" Margin="0,4,0,0" FontSize="12" Foreground="#AFB7CE" TextWrapping="Wrap" Text="Reports and screenshots stay on this PC."/>
+    </StackPanel>
+   </DockPanel>
+   <ProgressBar Name="Busy" Height="3" Margin="0,12,0,0" Visibility="Hidden" Foreground="#6DE0CA" Background="#23283A" BorderThickness="0"/>
+  </StackPanel>
+ </ScrollViewer>
+</Window>

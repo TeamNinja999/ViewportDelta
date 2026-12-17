@@ -1,8 +1,19 @@
-# ViewportDelta · Phase 3
+# ViewportDelta · Phase 4
 
 Compare two web pages at matching viewport sizes. See pixel changes separately from new, existing and resolved LayoutProof findings. No server or account is needed to open a finished HTML report.
 
-## Run
+## Windows desktop
+
+Use the **Windows x64 MSI** to install for your account, or extract the entire **portable ZIP** and open `ViewportDelta.exe`. Both include Node.js. Use a Windows PC with .NET Framework 4.8 and Chrome or Edge. For other engines, select **Get Firefox + WebKit** to download the matching Playwright builds. These local preview builds are unsigned.
+
+1. Click **Load example** or enter two trusted web addresses or local HTML files.
+2. Choose browsers, color schemes and widths. Start with Chromium and one or two widths for a quick run.
+3. Click **Compare pages** and **Open report**. Switch between the slider, difference view and original screenshots.
+4. Use **Save baseline** to capture a named reference, then **Use baseline** for future comparisons. **History** opens your local reports.
+
+Both desktop editions keep screenshots and baselines under `%LOCALAPPDATA%\ViewportDelta\.viewportdelta` after closing or uninstalling. Review before sharing. The CLI also supports ignore regions, JSON output and failure policies. See the [desktop build guide](desktop/README.md).
+
+## Run the CLI
 
 Use Node.js 22+ and Chrome or Edge. If neither browser is available, run `npx playwright install chromium` after installing dependencies.
 
@@ -74,9 +85,23 @@ node src/cli.js compare http://localhost:3000 http://localhost:3001 --widths 390
 - **Visual changes** use PNGs at device scale 1 and Pixelmatch with anti-alias filtering. Lower `--threshold` from 0.1 to increase sensitivity. The percentage covers the visible viewport, not the entire scrollable page.
 - **Layout changes** match the same width, rule, CSS selector and related selector. Selectors can drift after DOM edits. A change to an existing finding's severity or size does not create a new finding. Review warnings before treating them as defects.
 - **Privacy**: the two pages load with separate fresh browser contexts. Reports embed screenshots, paths and selectors. Inspect them before sharing. Use trusted test data. Live ads, changing text or loading times may affect comparisons.
-- **Scope** covers the initial page state in desktop engines at varying viewport sizes. No hosted storage, CI integration or desktop installer yet. This local prototype imports the detector and breakpoint planner from the pinned LayoutProof 0.4.0 npm package. Those internal import paths need review before upgrading.
+- **Scope** covers the initial page state in desktop engines at varying viewport sizes. This local prototype imports the detector and breakpoint planner from the pinned LayoutProof 0.4.0 npm package. Those internal import paths need review before upgrading.
 
 ## Field comparisons
+
+### Phase 4 · Windows desktop
+
+The extracted Windows packages compared these public open-source projects in light and dark modes at 390 and 1280 × 800, with a 300 ms wait. Each row covers the linked pages only.
+
+| Pages | Package | Engines | Checks | Visually changed | New findings |
+| --- | --- | --- | ---: | ---: | ---: |
+| Python asyncio [3.13](https://docs.python.org/3.13/library/asyncio.html) → [3.14](https://docs.python.org/3.14/library/asyncio.html) | ZIP | Chromium, Firefox, WebKit | 12 | 12 | 0 |
+| Django docs [5.2](https://docs.djangoproject.com/en/5.2/) → [6.0](https://docs.djangoproject.com/en/6.0/) | MSI | Chromium | 4 | 4 | 0 |
+| Node.js file system [22](https://nodejs.org/docs/latest-v22.x/api/fs.html) → [24](https://nodejs.org/docs/latest-v24.x/api/fs.html) | ZIP | Firefox | 4 | 4 | 0 |
+| Bootstrap album [5.2](https://getbootstrap.com/docs/5.2/examples/album/) → [5.3](https://getbootstrap.com/docs/5.3/examples/album/) | MSI | WebKit | 4 | 4 | 0 |
+| [TodoMVC React](https://todomvc.com/examples/react/dist/) → same page | ZIP | Chromium | 4 | 0 | 0 |
+
+Django had 18 matching warning occurrences across the four checks. The demo's deliberately covered button produced three new finding occurrences in each package. A same-page baseline replay gave zero changed pixels in both packages.
 
 ### Phase 3
 

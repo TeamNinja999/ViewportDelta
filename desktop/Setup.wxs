@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+ <Product Id="*" Name="ViewportDelta" Manufacturer="TeamNinja999" Language="1033"
+   Version="$(var.Version)" UpgradeCode="4CA5E400-D403-49BB-AF1A-D816F39B09A1">
+  <Package InstallerVersion="500" Compressed="yes" InstallScope="perUser" InstallPrivileges="limited" Platform="x64"/>
+  <MajorUpgrade DowngradeErrorMessage="A newer version of ViewportDelta is already installed."/>
+  <MediaTemplate EmbedCab="yes" CompressionLevel="high"/>
+  <Icon Id="ViewportDelta.ico" SourceFile="ViewportDelta.ico"/>
+  <Property Id="ARPPRODUCTICON" Value="ViewportDelta.ico"/>
+  <Directory Id="TARGETDIR" Name="SourceDir">
+   <Directory Id="LocalAppDataFolder">
+    <Directory Id="UserPrograms" Name="Programs">
+     <Directory Id="INSTALLDIR" Name="ViewportDelta"/>
+    </Directory>
+   </Directory>
+   <Directory Id="ProgramMenuFolder">
+    <Component Id="Menu" Guid="B4CDAF24-8E71-4C72-927F-D04FD148CCFE" Win64="yes">
+     <Shortcut Id="Shortcut" Name="ViewportDelta" Target="[#Launcher]" WorkingDirectory="INSTALLDIR" Icon="ViewportDelta.ico"/>
+     <RemoveFolder Id="CleanApp" Directory="INSTALLDIR" On="uninstall"/>
+     <RegistryValue Root="HKCU" Key="Software\TeamNinja999\ViewportDelta" Name="Shortcut" Type="integer" Value="1" KeyPath="yes"/>
+    </Component>
+   </Directory>
+  </Directory>
+  <Feature Id="Product" Title="ViewportDelta" Level="1">
+   <ComponentGroupRef Id="Files"/>
+   <ComponentRef Id="Menu"/>
+  </Feature>
+  <Property Id="WIXUI_INSTALLDIR" Value="INSTALLDIR"/>
+  <UI>
+   <UIRef Id="WixUI_InstallDir"/>
+   <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="VerifyReadyDlg" Order="10">NOT Installed</Publish>
+   <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" Order="10">NOT Installed</Publish>
+   <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="LaunchApp">WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 AND NOT Installed</Publish>
+  </UI>
+  <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Open ViewportDelta"/>
+  <CustomAction Id="LaunchApp" FileKey="Launcher" ExeCommand="" Execute="immediate" Impersonate="yes" Return="asyncNoWait"/>
+ </Product>
+</Wix>

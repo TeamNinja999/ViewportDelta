@@ -1,0 +1,15 @@
+ViewportDelta for Windows x64
+
+Open ViewportDelta.exe. Keep the whole extracted folder together.
+Use Load example and Compare pages, then Open report.
+For your own test, enter two trusted URLs or browse to local HTML files.
+Chromium uses Chrome or Edge. Get Firefox + WebKit downloads optional browsers.
+
+History opens your offline reports. Save baseline captures a page once.
+Choose Use baseline to compare a new page with that saved reference.
+
+Reports contain screenshots. Review before sharing. Both editions keep
+reports and baselines in %LOCALAPPDATA%\ViewportDelta\.viewportdelta
+until you remove them. Uninstalling leaves these files in place.
+
+Third-party notices are in node-LICENSE.txt and the node_modules folders.
