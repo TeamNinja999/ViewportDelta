@@ -30,15 +30,35 @@ export function classify(before, after) {
   };
 }
 
-export function visual(before, after, threshold) {
+export function visual(before, after, threshold, regions = []) {
   const a = PNG.sync.read(before), b = PNG.sync.read(after);
   const {width, height} = a;
   if (width !== b.width || height !== b.height) throw Error('Unequal screenshot dimensions');
   const diff = new PNG({width,height});
+  const mask = new Uint8Array(width*height);
+  for (const {x,y,w,h} of regions) {
+    const left = Math.max(0,Math.floor(x)), right = Math.min(width,Math.ceil(x+w));
+    if (right <= left) continue;
+    for (let row=Math.max(0,Math.floor(y)); row<Math.min(height,Math.ceil(y+h)); row++) {
+      mask.fill(1,row*width+left,row*width+right);
+    }
+  }
+  let ignored=0;
+  for (let i=0;i<mask.length;i++) if(mask[i]) {
+    ignored++;
+    a.data.writeUInt32BE(0xffffffff,i*4);
+    b.data.writeUInt32BE(0xffffffff,i*4);
+  }
+  const compared=width*height-ignored;
+  if (!compared) throw Error('Ignore regions cover the entire viewport at '+width+'px.');
   const pixels = pixelmatch(a.data,b.data,diff.data,width,height,{
     threshold, alpha: 0.24, diffColor:[229,34,92], aaColor:[216,216,216]
   });
-  return {pixels, percent: pixels * 100 / (width*height), diff: PNG.sync.write(diff)};
+  for(let i=0;i<mask.length;i++) if(mask[i]) {
+    const stripe = ((i%width)+Math.floor(i/width))%12 < 5;
+    diff.data.writeUInt32BE(stripe ? 0x414466ff : 0x343752ff,i*4);
+  }
+  return {pixels, ignored, percent: pixels * 100 / compared, diff: PNG.sync.write(diff)};
 }
 
 async function launch() {
@@ -67,8 +87,14 @@ async function capture(browser, source, width, options, smart) {
       });
       const plan = smart ? await discover(page,options.widths) : null;
       const findings = await page.evaluate(detect);
+      const regions = options.ignore?.length ? await page.evaluate(selectors => {
+        return selectors.flatMap(selector => Array.from(document.querySelectorAll(selector),el=>{
+          const {x,y,width:w,height:h}=el.getBoundingClientRect();
+          return {x,y,w,h};
+        }).filter(r=>r.w>0 && r.h>0));
+      },options.ignore) : [];
       const png = await page.screenshot({type:'png',animations:'disabled',caret:'hide'});
-      return {png, findings, plan};
+      return {png, findings, plan, regions};
     }
     return await Promise.race([load(), new Promise((_,reject) => {
       timer = setTimeout(()=>reject(Error('Capture timed out')),45000);
@@ -81,25 +107,49 @@ async function capture(browser, source, width, options, smart) {
   }
 }
 
-export async function compare(inputs, options) {
-  const [left,right] = await Promise.all(inputs.map(target));
+export async function snapshot(input,options) {
+  const source=await target(input);
+  const browser=await launch();
+  try {
+    const samples=[], widths=new Set(options.widths);
+    for(const width of widths) {
+      const {png,findings,plan,regions}=await capture(browser,source,width,options,options.smart && !samples.length);
+      if(plan) for(const w of plan.widths) widths.add(w);
+      samples.push({width,png:png.toString('base64'),findings,regions});
+    }
+    samples.sort((a,b)=>a.width-b.width);
+    return {format:1,label:source.label,created:new Date().toISOString(),browser:browser.version(),
+      height:options.height,wait:options.wait,ignore:options.ignore??[],samples};
+  } finally { await browser.close(); }
+}
+
+export async function compare(inputs, options, saved) {
+  const [left,right] = saved ? [saved,await target(inputs[0])] : await Promise.all(inputs.map(target));
+  if(saved) options={...options,widths:saved.samples.map(s=>s.width),height:saved.height,
+    wait:saved.wait,ignore:saved.ignore,smart:false};
   const browser = await launch();
   const report = {before:left.label, after:right.label, browser:browser.version(), height:options.height,
-    threshold:options.threshold, samples:[]};
+    threshold:options.threshold, ignore:options.ignore??[], boxes:options.boxes??[], samples:[]};
+  if(saved) report.baseline={name:options.baseline,created:saved.created,browser:saved.browser};
   const images = {};
   try {
     const widths = new Set(options.widths);
     for (const width of widths) {
       const smart = options.smart && !report.samples.length;
-      const [a,b] = await Promise.all([left,right].map(t => capture(browser,t,width,options,smart)));
+      const original=saved?.samples.find(s=>s.width===width);
+      const [a,b] = await Promise.all([
+        original ? {...original,png:Buffer.from(original.png,'base64')} : capture(browser,left,width,options,smart),
+        capture(browser,right,width,options,smart)
+      ]);
       if (smart) {
         report.smart = {before:a.plan.breakpoints, after:b.plan.breakpoints, skipped:a.plan.skipped+b.plan.skipped};
         for (const w of [...a.plan.widths,...b.plan.widths]) widths.add(w);
         if (widths.size > 96) throw Error('Smart comparison exceeds 96 widths. Reduce the base widths.');
       }
-      const {pixels,percent,diff} = visual(a.png,b.png,options.threshold);
+      const {pixels,percent,ignored,diff} = visual(a.png,b.png,options.threshold,
+        [...a.regions,...b.regions,...report.boxes]);
       const issues = classify(a.findings,b.findings);
-      report.samples.push({width,pixels,percent,...issues});
+      report.samples.push({width,pixels,percent,ignored,...issues});
       images[width] = [a.png,b.png,diff].map(pic=>pic.toString('base64'));
     }
     report.samples.sort((a,b)=>a.width-b.width);

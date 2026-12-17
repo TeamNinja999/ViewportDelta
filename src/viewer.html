@@ -85,6 +85,7 @@ footer{margin:18px 0;overflow-wrap:anywhere}
 </section>
 <aside class="panel" aria-live="polite">
 <h2>Visual change</h2><div id="amount"></div><div class="track"><div id="bar"></div></div><div id="count" class="sub"></div>
+<div class="sub" id="mask"></div>
 <hr><h2>Layout findings</h2>
 <div class="stats"><div><strong id="added"></strong>New</div><div><strong id="existing"></strong>Existing</div><div><strong id="resolved"></strong>Resolved</div></div>
 <div id="issues"></div>
@@ -102,6 +103,10 @@ put('heading',n?'New findings at '+n+(n===1?' width':' widths'):'No new layout f
 put('total',changed+' of '+samples.length+' widths changed visually');
 put('engine','Chromium '+report.browser+'  ·  Local report');
 put('before',report.before); put('after',report.after);
+if(report.baseline){
+  const b=report.baseline;
+  put('engine','Baseline · '+b.name+' · '+b.created.slice(0,10)+' · Chromium '+b.browser+(b.browser===report.browser?'':' → '+report.browser));
+}
 let current=0,mode=0,zoom=false;
 const labels=['New','Existing','Resolved'];
 const names=['added','existing','resolved'];
@@ -117,7 +122,7 @@ function draw(){
   [...$('modes').children].forEach((btn,i)=>btn.setAttribute('aria-pressed',String(i===mode)));
   put('legendL',mode===0?'Before':'');
   put('legendR',mode===0?'After':'');
-  put('hint',['Drag or use arrow keys','Pink marks changed pixels','Before screenshot','After screenshot'][mode]);
+  put('hint',['Drag or use arrow keys',s.ignored?'Pink = changed · Stripes = ignored':'Pink marks changed pixels','Before screenshot','After screenshot'][mode]);
 }
 function select(i){
   current=i;
@@ -126,7 +131,8 @@ function select(i){
   put('size',s.width+' × '+height);
   put('amount',s.pixels&&s.percent<0.01?'<0.01%':s.percent.toFixed(2)+'%');
   $('bar').style.width=s.percent+'%';
-  put('count',s.pixels.toLocaleString()+' of '+(s.width*height).toLocaleString()+' pixels');
+  put('count',s.pixels.toLocaleString()+' of '+(s.width*height-s.ignored).toLocaleString()+' compared pixels');
+  put('mask',report.ignore.length||report.boxes.length?s.ignored.toLocaleString()+' pixels ignored · '+[...report.ignore,...report.boxes.map(b=>[b.x,b.y,b.w,b.h].join(','))].join(' · '):'');
   $('issues').replaceChildren();
   names.forEach((key,k)=>{
     put(key,s[key].length);

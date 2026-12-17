@@ -21,7 +21,7 @@ test('one changed pixel, no changes, and invalid dimensions',()=>{
 });
 test('CLI distinguishes visual changes from new findings, even off the default widths',async()=>{
   const folder=await mkdtemp(join(tmpdir(),'viewportdelta-'));
-  const run=(id,...extra)=>spawnSync(process.execPath,['src/cli.js','compare','examples/before.html','examples/after.html','--widths','390,768','--report',join(folder,id+'.html'),'--json',join(folder,id+'.json'),...extra],{encoding:'utf8',timeout:60000});
+  const run=(id,...extra)=>spawnSync(process.execPath,['src/cli.js','compare','examples/before.html','examples/after.html','--no-history','--widths','390,768','--report',join(folder,id+'.html'),'--json',join(folder,id+'.json'),...extra],{encoding:'utf8',timeout:60000});
   const simple=run('simple');assert.equal(simple.status,0,simple.stderr);
   const strict=run('strict','--fail-on','visual');assert.equal(strict.status,1,strict.stderr);
   const smart=run('smart','--smart');assert.equal(smart.status,1,smart.stderr);
